@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IIITDMJ Campus Portal</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; line-height: 1.6; }
+    
+    /* Auth Modal */
+    #auth-modal { 
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+      background: rgba(0,0,0,0.8); display: flex; align-items: center; 
+      justify-content: center; z-index: 1000; 
+    }
+    .auth-container { 
+      background: white; padding: 30px; border-radius: 10px; 
+      width: 90%; max-width: 400px; text-align: center; 
+    }
+    .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #ddd; }
+    .auth-tab { flex: 1; padding: 10px; cursor: pointer; border-bottom: 3px solid transparent; }
+    .auth-tab.active { border-bottom: 3px solid #0a5f2e; color: #0a5f2e; font-weight: 600; }
+    .auth-content { display: none; }
+    .auth-content.active { display: block; }
+    .auth-input { 
+      width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; 
+      border-radius: 5px; 
+    }
+    .auth-btn { 
+      background: #0a5f2e; color: white; border: none; padding: 12px 30px; 
+      border-radius: 5px; cursor: pointer; margin-top: 10px; width: 100%; 
+    }
+    .switch-auth { margin-top: 15px; font-size: 0.9rem; }
+    .switch-auth a { color: #0a5f2e; cursor: pointer; text-decoration: underline; }
+    
+    header { background: #0a5f2e; color: white; text-align: center; padding: 25px 20px; }
+    .user-info { background: #0d7a3d; padding: 10px; text-align: center; color: white; }
+    .user-info span { font-weight: bold; }
+    .logout-btn { 
+      background: #dc3545; color: white; border: none; padding: 5px 10px; 
+      border-radius: 3px; cursor: pointer; margin-left: 10px; 
+    }
+    nav { background: #0d7a3d; padding: 10px 0; }
+    nav ul { display: flex; justify-content: center; list-style: none; flex-wrap: wrap; }
+    nav li { margin: 0 10px; }
+    nav a { color: white; text-decoration: none; padding: 5px 10px; border-radius: 4px; }
+    main { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    section { background: white; margin: 20px 0; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    h2 { color: #0a5f2e; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #eaeaea; }
+    .section-content { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .form-container { background: #f9f9f9; padding: 15px; border-radius: 6px; }
+    .view-container { background: #f9f9f9; padding: 15px; border-radius: 6px; max-height: 500px; overflow-y: auto; }
+    .card-grid { display: grid; gap: 10px; }
+    .card { background: white; padding: 12px; border-radius: 6px; border-left: 4px solid #0a5f2e; }
+    .card h3 { color: #0a5f2e; margin-bottom: 6px; font-size: 1rem; }
+    .card p { margin-bottom: 4px; color: #555; font-size: 0.9rem; }
+    .card-image { width: 100%; height: 120px; object-fit: cover; border-radius: 4px; margin-bottom: 8px; background: #eee; display: flex; align-items: center; justify-content: center; color: #888; }
+    .card-image img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; }
+    .club-badge { background: #0a5f2e; color: white; padding: 2px 6px; border-radius: 10px; font-size: 0.7rem; margin-bottom: 6px; display: inline-block; }
+    .form-group { margin-bottom: 10px; }
+    .form-group label { display: block; margin-bottom: 3px; font-weight: 500; color: #0a5f2e; font-size: 0.9rem; }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 0.9rem; }
+    .form-group textarea { min-height: 60px; resize: vertical; }
+    .photo-upload { border: 2px dashed #ddd; border-radius: 4px; padding: 10px; text-align: center; margin-bottom: 8px; cursor: pointer; }
+    .photo-upload:hover { border-color: #0a5f2e; }
+    .photo-upload input { display: none; }
+    .photo-preview { margin-top: 8px; display: none; }
+    .photo-preview img { max-width: 100%; max-height: 120px; border-radius: 4px; }
+    .btn { background: #0a5f2e; border: none; padding: 6px 12px; border-radius: 4px; color: white; cursor: pointer; margin-top: 6px; font-size: 0.9rem; }
+    .btn:hover { background: #0d7a3d; }
+    footer { background: #333; color: white; text-align: center; padding: 15px; margin-top: 30px; }
+    @media (max-width: 768px) {
+      .section-content { grid-template-columns: 1fr; }
+      nav ul { flex-direction: column; align-items: center; }
+    }
+  </style>
+</head>
+<body>
+<!-- Auth Modal -->
+<div id="auth-modal">
+  <div class="auth-container">
+    <div class="auth-tabs">
+      <div class="auth-tab active" data-tab="login">Login</div>
+      <div class="auth-tab" data-tab="signup">Sign Up</div>
+    </div>
+    
+    <!-- Login Form -->
+    <div id="login-content" class="auth-content active">
+      <h2>Login to Campus Portal</h2>
+      <p>Use your college credentials</p>
+      <input type="email" id="login-email" class="auth-input" placeholder="Email" required>
+      <input type="password" id="login-password" class="auth-input" placeholder="Password" required>
+      <button class="auth-btn" onclick="handleLogin()">Login</button>
+      <div class="switch-auth">
+        Don't have an account? <a onclick="switchAuth('signup')">Sign up here</a>
+      </div>
+    </div>
+    
+    <!-- Sign Up Form -->
+    <div id="signup-content" class="auth-content">
+      <h2>Create Account</h2>
+      <p>Join IIITDMJ Campus Portal</p>
+      <input type="text" id="signup-name" class="auth-input" placeholder="Full Name" required>
+      <input type="email" id="signup-email" class="auth-input" placeholder="College Email" required>
+      <input type="password" id="signup-password" class="auth-input" placeholder="Password" required>
+      <input type="password" id="signup-confirm-password" class="auth-input" placeholder="Confirm Password" required>
+      <select id="signup-department" class="auth-input" required>
+        <option value="">Select Department</option>
+        <option value="cse">Computer Science & Engineering</option>
+        <option value="me">Mechanical Engineering</option>
+        <option value="ece">Electronics & Communication</option>
+        <option value="design">Design</option>
+      </select>
+      <select id="signup-year" class="auth-input" required>
+        <option value="">Select Year</option>
+        <option value="1">1st Year</option>
+        <option value="2">2nd Year</option>
+        <option value="3">3rd Year</option>
+        <option value="4">4th Year</option>
+        <option value="5">5th Year</option>
+      </select>
+      <button class="auth-btn" onclick="handleSignUp()">Create Account</button>
+      <div class="switch-auth">
+        Already have an account? <a onclick="switchAuth('login')">Login here</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Portal (Hidden until login) -->
+<div id="portal-content" style="display: none;">
+  <header>
+    <h1>IIITDMJ Campus Portal</h1>
+    <p>Lost & Found • Announcements • Lend & Borrow</p>
+  </header>
+  
+  <div class="user-info">
+    Welcome, <span id="current-user">User Name</span> 
+    (<span id="current-email">user@iiitdmj.ac.in</span>)
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+  
+  <nav>
+    <ul>
+      <li><a href="#announcements">Announcements</a></li>
+      <li><a href="#lost-found">Lost & Found</a></li>
+      <li><a href="#lend-borrow">Lend & Borrow</a></li>
+    </ul>
+  </nav>
+  
+  <main>
+    <section id="announcements">
+      <h2>📢 Campus Announcements</h2>
+      <div class="section-content">
+        <div class="form-container">
+          <form id="announcement-form">
+            <div class="form-group">
+              <label>Title</label>
+              <input type="text" id="announcement-title" required>
+            </div>
+            <div class="form-group">
+              <label>Description</label>
+              <textarea id="announcement-description" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Your Email</label>
+              <input type="email" id="announcement-email" readonly>
+            </div>
+            <div class="form-group">
+              <label>Club (Optional)</label>
+              <select id="club-select">
+                <option value="">General Announcement</option>
+                <option value="sports">Sports Club</option>
+                <option value="saaz">SAAZ (Music Club)</option>
+                <option value="jagriti">Jagriti (Social Initiative)</option>
+                <option value="avartan">Avartan (Dance Club)</option>
+                <option value="abhivyakti">Abhivyakti (Drama Club)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Upload Photo (Optional)</label>
+              <div class="photo-upload" id="announcement-photo-upload">
+                <p>Click to upload a photo</p>
+                <input type="file" id="announcement-photo" accept="image/*">
+              </div>
+              <div class="photo-preview" id="announcement-photo-preview">
+                <img id="announcement-preview-image" src="#" alt="Preview">
+              </div>
+            </div>
+            <button type="submit" class="btn">Post Announcement</button>
+          </form>
+        </div>
+        <div class="view-container">
+          <div class="card-grid" id="announcements-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lost-found">
+      <h2>🔍 Lost & Found</h2>
+      <div class="section-content">
+        <div class="form-container">
+          <form id="item-form">
+            <div class="form-group">
+              <label>Item Type</label>
+              <select id="item-type" required>
+                <option value="">Select</option>
+                <option value="lost">Lost Item</option>
+                <option value="found">Found Item</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Item Name</label>
+              <input type="text" id="item-name" required>
+            </div>
+            <div class="form-group">
+              <label>Description</label>
+              <textarea id="item-description" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Location</label>
+              <input type="text" id="item-location" required>
+            </div>
+            <div class="form-group">
+              <label>Your Email</label>
+              <input type="email" id="reporter-email" readonly>
+            </div>
+            <div class="form-group">
+              <label>Upload Photo (Optional)</label>
+              <div class="photo-upload" id="item-photo-upload">
+                <p>Click to upload item photo</p>
+                <input type="file" id="item-photo" accept="image/*">
+              </div>
+              <div class="photo-preview" id="item-photo-preview">
+                <img id="item-preview-image" src="#" alt="Preview">
+              </div>
+            </div>
+            <button type="submit" class="btn">Report Item</button>
+          </form>
+        </div>
+        <div class="view-container">
+          <div class="card-grid" id="items-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="lend-borrow">
+      <h2>🔄 Lend & Borrow</h2>
+      <div class="section-content">
+        <div class="form-container">
+          <form id="lend-borrow-form">
+            <div class="form-group">
+              <label>Item Name</label>
+              <input type="text" id="lb-item-name" required>
+            </div>
+            <div class="form-group">
+              <label>Description</label>
+              <textarea id="lb-item-description" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Item Type</label>
+              <select id="lb-item-type" required>
+                <option value="">Select</option>
+                <option value="lend">Available to Lend</option>
+                <option value="borrow">Looking to Borrow</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Your Email</label>
+              <input type="email" id="lb-email" readonly>
+            </div>
+            <div class="form-group">
+              <label>Upload Photo (Optional)</label>
+              <div class="photo-upload" id="lb-photo-upload">
+                <p>Click to upload item photo</p>
+                <input type="file" id="lb-photo" accept="image/*">
+              </div>
+              <div class="photo-preview" id="lb-photo-preview">
+                <img id="lb-preview-image" src="#" alt="Preview">
+              </div>
+            </div>
+            <button type="submit" class="btn">Post Item</button>
+          </form>
+        </div>
+        <div class="view-container">
+          <div class="card-grid" id="lend-borrow-container"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>IIITDM Jabalpur &copy; 2024</p>
+  </footer>
+</div>
+
+<script>
+const clubNames = {
+  'sports': 'Sports Club',
+  'saaz': 'SAAZ (Music Club)',
+  'jagriti': 'Jagriti (Social Initiative)',
+  'avartan': 'Avartan (Dance Club)',
+  'abhivyakti': 'Abhivyakti (Drama Club)'
+};
+
+const departments = {
+  'cse': 'Computer Science & Engineering',
+  'me': 'Mechanical Engineering',
+  'ece': 'Electronics & Communication',
+  'design': 'Design'
+};
+
+let announcements = [];
+let lostFoundItems = [];
+let lendBorrowItems = [];
+let currentUser = null;
+let users = JSON.parse(localStorage.getItem('campusPortalUsers')) || [];
+
+document.addEventListener('DOMContentLoaded', function() {
+  setupAuthTabs();
+  setupPhotoUploads();
+  checkLoginStatus();
+});
+
+function setupAuthTabs() {
+  document.querySelectorAll('.auth-tab').forEach(tab => {
+    tab.addEventListener('click', function() {
+      const tabId = this.getAttribute('data-tab');
+      switchAuth(tabId);
+    });
+  });
+}
+
+function switchAuth(tabId) {
+  // Update tabs
+  document.querySelectorAll('.auth-tab').forEach(tab => {
+    tab.classList.remove('active');
+  });
+  document.querySelector(`.auth-tab[data-tab="${tabId}"]`).classList.add('active');
+  
+  // Update content
+  document.querySelectorAll('.auth-content').forEach(content => {
+    content.classList.remove('active');
+  });
+  document.getElementById(`${tabId}-content`).classList.add('active');
+}
+
+function checkLoginStatus() {
+  const savedUser = localStorage.getItem('campusPortalCurrentUser');
+  if (savedUser) {
+    const user = JSON.parse(savedUser);
+    handleSuccessfulLogin(user);
+  }
+}
+
+function handleSignUp() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const password = document.getElementById('signup-password').value;
+  const confirmPassword = document.getElementById('signup-confirm-password').value;
+  const department = document.getElementById('signup-department').value;
+  const year = document.getElementById('signup-year').value;
+  
+  // Validation
+  if (!name || !email || !password || !confirmPassword || !department || !year) {
+    alert('Please fill all fields');
+    return;
+  }
+  
+  if (!email.endsWith('@iiitdmj.ac.in')) {
+    alert('Please use your college email ID (@iiitdmj.ac.in)');
+    return;
+  }
+  
+  if (password !== confirmPassword) {
+    alert('Passwords do not match');
+    return;
+  }
+  
+  if (password.length < 6) {
+    alert('Password must be at least 6 characters long');
+    return;
+  }
+  
+  // Check if user already exists
+  if (users.find(user => user.email === email)) {
+    alert('An account with this email already exists');
+    return;
+  }
+  
+  // Create new user
+  const newUser = {
+    id: Date.now(),
+    name,
+    email,
+    password, // In real app, this should be hashed
+    department,
+    year,
+    createdAt: new Date().toISOString()
+  };
+  
+  users.push(newUser);
+  localStorage.setItem('campusPortalUsers', JSON.stringify(users));
+  
+  alert('Account created successfully! Please login.');
+  switchAuth('login');
+  clearSignUpForm();
+}
+
+function clearSignUpForm() {
+  document.getElementById('signup-name').value = '';
+  document.getElementById('signup-email').value = '';
+  document.getElementById('signup-password').value = '';
+  document.getElementById('signup-confirm-password').value = '';
+  document.getElementById('signup-department').value = '';
+  document.getElementById('signup-year').value = '';
+}
+
+function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  
+  if (!email || !password) {
+    alert('Please enter both email and password');
+    return;
+  }
+  
+  const user = users.find(u => u.email === email && u.password === password);
+  
+  if (!user) {
+    alert('Invalid email or password');
+    return;
+  }
+  
+  handleSuccessfulLogin(user);
+}
+
+function handleSuccessfulLogin(user) {
+  currentUser = user;
+  localStorage.setItem('campusPortalCurrentUser', JSON.stringify(user));
+  
+  document.getElementById('auth-modal').style.display = 'none';
+  document.getElementById('portal-content').style.display = 'block';
+  document.getElementById('current-user').textContent = user.name;
+  document.getElementById('current-email').textContent = user.email;
+  
+  // Set user email in all forms
+  document.getElementById('announcement-email').value = user.email;
+  document.getElementById('reporter-email').value = user.email;
+  document.getElementById('lb-email').value = user.email;
+  
+  setupForms();
+  renderAll();
+}
+
+function logout() {
+  currentUser = null;
+  localStorage.removeItem('campusPortalCurrentUser');
+  document.getElementById('auth-modal').style.display = 'flex';
+  document.getElementById('portal-content').style.display = 'none';
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+  switchAuth('login');
+}
+
+function setupPhotoUploads() {
+  setupPhotoUpload('announcement-photo-upload', 'announcement-photo', 'announcement-photo-preview', 'announcement-preview-image');
+  setupPhotoUpload('item-photo-upload', 'item-photo', 'item-photo-preview', 'item-preview-image');
+  setupPhotoUpload('lb-photo-upload', 'lb-photo', 'lb-photo-preview', 'lb-preview-image');
+}
+
+function setupPhotoUpload(uploadAreaId, inputId, previewId, imageId) {
+  const uploadArea = document.getElementById(uploadAreaId);
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  const image = document.getElementById(imageId);
+
+  uploadArea.addEventListener('click', () => input.click());
+  input.addEventListener('change', function() {
+    if (this.files && this.files[0]) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        image.src = e.target.result;
+        preview.style.display = 'block';
+      };
+      reader.readAsDataURL(this.files[0]);
+    }
+  });
+}
+
+function setupForms() {
+  document.getElementById('announcement-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const title = document.getElementById('announcement-title').value;
+    const description = document.getElementById('announcement-description').value;
+    const email = document.getElementById('announcement-email').value;
+    const clubId = document.getElementById('club-select').value;
+    const photoInput = document.getElementById('announcement-photo');
+    const photo = photoInput.files[0] ? URL.createObjectURL(photoInput.files[0]) : null;
+    
+    announcements.unshift({
+      id: Date.now(), 
+      title, 
+      description, 
+      email, 
+      photo,
+      clubId: clubId,
+      clubName: clubNames[clubId],
+      type: clubId ? 'club' : 'general',
+      userName: currentUser.name
+    });
+    renderAnnouncements();
+    this.reset();
+    document.getElementById('announcement-photo-preview').style.display = 'none';
+    document.getElementById('announcement-email').value = currentUser.email;
+    alert('Announcement posted!');
+  });
+
+  document.getElementById('item-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const type = document.getElementById('item-type').value;
+    const name = document.getElementById('item-name').value;
+    const description = document.getElementById('item-description').value;
+    const location = document.getElementById('item-location').value;
+    const email = document.getElementById('reporter-email').value;
+    const photoInput = document.getElementById('item-photo');
+    const photo = photoInput.files[0] ? URL.createObjectURL(photoInput.files[0]) : null;
+    
+    lostFoundItems.unshift({
+      id: Date.now(), 
+      type, 
+      name, 
+      description, 
+      location, 
+      email, 
+      photo,
+      userName: currentUser.name
+    });
+    renderLostFoundItems();
+    this.reset();
+    document.getElementById('item-photo-preview').style.display = 'none';
+    document.getElementById('reporter-email').value = currentUser.email;
+    alert('Item reported!');
+  });
+
+  document.getElementById('lend-borrow-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const name = document.getElementById('lb-item-name').value;
+    const description = document.getElementById('lb-item-description').value;
+    const type = document.getElementById('lb-item-type').value;
+    const email = document.getElementById('lb-email').value;
+    const photoInput = document.getElementById('lb-photo');
+    const photo = photoInput.files[0] ? URL.createObjectURL(photoInput.files[0]) : null;
+    
+    lendBorrowItems.unshift({
+      id: Date.now(), 
+      name, 
+      description, 
+      type, 
+      email, 
+      photo,
+      userName: currentUser.name
+    });
+    renderLendBorrowItems();
+    this.reset();
+    document.getElementById('lb-photo-preview').style.display = 'none';
+    document.getElementById('lb-email').value = currentUser.email;
+    alert('Item posted!');
+  });
+}
+
+function renderAll() {
+  renderAnnouncements();
+  renderLostFoundItems();
+  renderLendBorrowItems();
+}
+
+function renderAnnouncements() {
+  const container = document.getElementById('announcements-container');
+  container.innerHTML = announcements.length ? '' : '<p>No announcements yet.</p>';
+  
+  announcements.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    
+    let imageHtml = item.photo ? 
+      `<div class="card-image"><img src="${item.photo}" alt="Announcement"></div>` :
+      '<div class="card-image">No Image</div>';
+    
+    let clubBadge = '';
+    if (item.type === 'club') {
+      clubBadge = `<span class="club-badge">${item.clubName}</span>`;
+    }
+    
+    card.innerHTML = `
+      ${imageHtml}
+      ${clubBadge}
+      <h3>${item.title}</h3>
+      <p>${item.description}</p>
+      <p><strong>By:</strong> ${item.userName}</p>
+      <p><strong>Email:</strong> ${item.email}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderLostFoundItems() {
+  const container = document.getElementById('items-container');
+  container.innerHTML = lostFoundItems.length ? '' : '<p>No items reported yet.</p>';
+  lostFoundItems.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    let imageHtml = item.photo ? 
+      `<div class="card-image"><img src="${item.photo}" alt="${item.name}"></div>` :
+      '<div class="card-image">No Image</div>';
+    card.innerHTML = `
+      ${imageHtml}
+      <h3>${item.type === 'lost' ? 'Lost' : 'Found'}: ${item.name}</h3>
+      <p>${item.description}</p>
+      <p><strong>Location:</strong> ${item.location}</p>
+      <p><strong>Reported by:</strong> ${item.userName}</p>
+      <p><strong>Contact:</strong> ${item.email}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderLendBorrowItems() {
+  const container = document.getElementById('lend-borrow-container');
+  container.innerHTML = lendBorrowItems.length ? '' : '<p>No items posted yet.</p>';
+  lendBorrowItems.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    let imageHtml = item.photo ? 
+      `<div class="card-image"><img src="${item.photo}" alt="${item.name}"></div>` :
+      '<div class="card-image">No Image</div>';
+    card.innerHTML = `
+      ${imageHtml}
+      <h3>${item.type === 'lend' ? 'Available: ' : 'Wanted: '}${item.name}</h3>
+      <p>${item.description}</p>
+      <p><strong>Posted by:</strong> ${item.userName}</p>
+      <p><strong>Contact:</strong> ${item.email}</p>
+    `;
+    container.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
